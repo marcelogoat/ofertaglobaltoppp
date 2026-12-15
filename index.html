@@ -960,7 +960,22 @@ const showToast = () => {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
 };
 // Checkout links keep the visitor's UTM parameters.
-const goCheckout = url => { const q = location.search.slice(1); location.href = url + (q ? (url.includes('?') ? '&' : '?') + q : ''); };
+// It also adds the UTMify lead id to utm_source so the sale is matched to the pixel lead.
+const goCheckout = url => {
+  const p = new URLSearchParams(location.search);
+  ['utm_source', 'utm_campaign', 'utm_medium', 'utm_content', 'utm_term', 'xcod', 'sck'].forEach(k => {
+    const v = localStorage.getItem(k);
+    if (!p.get(k) && v) p.set(k, v);
+  });
+  let lead = null;
+  for (const k of ['lead', 'lead-google', 'lead-kwai', 'lead-tiktok', 'lead-taboola', 'lead-outbrain']) {
+    try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o._id) { lead = o._id; break; } } catch (e) {}
+  }
+  const us = p.get('utm_source') || 'organic';
+  if (lead && !us.includes('jLj')) p.set('utm_source', us + 'jLj' + lead);
+  const q = p.toString();
+  location.href = url + (q ? (url.includes('?') ? '&' : '?') + q : '');
+};
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-preview-cta]');
   if (!button) return;
